@@ -69,11 +69,6 @@
     "sector": "Utilities",
     "market": "USD"
   },
-  "AES": {
-    "name": "AES Corporation",
-    "sector": "Utilities",
-    "market": "USD"
-  },
   "AFL": {
     "name": "Aflac",
     "sector": "Financials",
@@ -2449,6 +2444,11 @@
     "sector": "Financials",
     "market": "USD"
   },
+  "RKT": {
+    "name": "Rocket Companies",
+    "sector": "Financials",
+    "market": "USD"
+  },
   "RL": {
     "name": "Ralph Lauren Corporation",
     "sector": "Consumer Discretionary",
@@ -2532,6 +2532,11 @@
   "SMCI": {
     "name": "Supermicro",
     "sector": "Information Technology",
+    "market": "USD"
+  },
+  "SN": {
+    "name": "SharkNinja",
+    "sector": "Consumer Discretionary",
     "market": "USD"
   },
   "SNA": {
@@ -2642,11 +2647,6 @@
   "TDY": {
     "name": "Teledyne Technologies",
     "sector": "Information Technology",
-    "market": "USD"
-  },
-  "TECH": {
-    "name": "Bio-Techne",
-    "sector": "Health Care",
     "market": "USD"
   },
   "TEL": {
