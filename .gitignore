@@ -57,3 +57,8 @@ notes/
 # direnv local dev override (LD_LIBRARY_PATH fix for Playwright/glibc) — see
 # the file's own header comment: local convenience only, never tracked.
 /.envrc
+
+# Playwright
+/test-results/
+/playwright-report/
+/blob-report/

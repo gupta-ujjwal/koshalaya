@@ -22,6 +22,7 @@ type TipProps = {
   active?: boolean
   payload?: { value?: number }[]
   label?: string
+  baseCurrency: BaseCurrency
 }
 
 /**
@@ -52,22 +53,6 @@ export function PnlOverTime({ series, baseCurrency }: Props) {
   // and the `Tip` tooltip below: undefined (last point unpriced) reads as
   // gain-toned, matching Tip's own `profit < 0 ? ember : jade` fallback.
   const areaColor = latest?.profit !== undefined && latest.profit < 0 ? chartColor.loss : chartColor.gain
-
-  function Tip({ active, payload, label }: TipProps) {
-    if (!active || !payload || payload.length === 0) return null
-    const profit = typeof payload[0]?.value === 'number' ? payload[0].value : undefined
-    const tone = profit !== undefined && profit < 0 ? 'text-ember-400' : 'text-jade-400'
-    return (
-      <div className="border border-bone-100/15 bg-ink-800 px-3 py-2 shadow-lg">
-        <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-bone-400">
-          {label ? formatDateKey(label) : ''}
-        </p>
-        <p className={`mt-1 font-mono text-[11px] tabular-nums ${tone}`}>
-          {profit === undefined ? '—' : formatMoney(profit, baseCurrency)}
-        </p>
-      </div>
-    )
-  }
 
   return (
     <ChartCard
@@ -110,7 +95,7 @@ export function PnlOverTime({ series, baseCurrency }: Props) {
                 axisLine={false}
                 width={56}
               />
-              <Tooltip content={<Tip />} cursor={{ stroke: chartColor.grid }} />
+              <Tooltip content={<Tip baseCurrency={baseCurrency} />} cursor={{ stroke: chartColor.grid }} />
               <ReferenceLine y={0} stroke={chartColor.axis} strokeWidth={1} />
               <Area
                 type="monotone"
@@ -136,5 +121,21 @@ export function PnlOverTime({ series, baseCurrency }: Props) {
         </div>
       )}
     </ChartCard>
+  )
+}
+
+function Tip({ active, payload, label, baseCurrency }: TipProps) {
+  if (!active || !payload || payload.length === 0) return null
+  const profit = typeof payload[0]?.value === 'number' ? payload[0].value : undefined
+  const tone = profit !== undefined && profit < 0 ? 'text-ember-400' : 'text-jade-400'
+  return (
+    <div className="border border-bone-100/15 bg-ink-800 px-3 py-2 shadow-lg">
+      <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-bone-400">
+        {label ? formatDateKey(label) : ''}
+      </p>
+      <p className={`mt-1 font-mono text-[11px] tabular-nums ${tone}`}>
+        {profit === undefined ? '—' : formatMoney(profit, baseCurrency)}
+      </p>
+    </div>
   )
 }

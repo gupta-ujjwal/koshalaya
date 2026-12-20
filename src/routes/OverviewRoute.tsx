@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { Link, useLoaderData } from 'react-router-dom'
 import type { BaseCurrency, CanonicalHolding } from '../storage/holdings'
 import type { HistoryRecord } from '../storage/history'
@@ -75,6 +75,8 @@ export function OverviewRoute() {
   const { holdings, settings, history, assets, budgetMonths } = useLoaderData() as LoaderData
   const assetList = assets ?? []
   const empty = holdings.length === 0 && assetList.length === 0
+  // Captured once per mount: render must stay pure (no Date.now() in JSX).
+  const [now] = useState(Date.now)
 
   // Watermark the visit *after* this render has used the pre-stamp
   // `settings.lastSeenAt` (the delta/badge above must read the OLD value —
@@ -88,6 +90,7 @@ export function OverviewRoute() {
     // Deliberately depends on `[empty]` only, not `settings`/`history` — this
     // stamps once per mount (re-fires only on the empty/non-empty
     // transition), never on every settings write.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- see above
   }, [empty])
 
   if (empty) {
@@ -153,7 +156,7 @@ export function OverviewRoute() {
           assets={assetList}
           budgetMonths={budgetMonths}
           settings={settings}
-          now={Date.now()}
+          now={now}
         />
       )}
 
