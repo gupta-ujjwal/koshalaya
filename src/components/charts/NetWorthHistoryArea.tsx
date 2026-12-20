@@ -21,7 +21,7 @@ type Props = {
 }
 
 type TipPayload = { dataKey?: string | number; value?: number; color?: string }
-type TipProps = { active?: boolean; payload?: TipPayload[]; label?: string }
+type TipProps = { active?: boolean; payload?: TipPayload[]; label?: string; baseCurrency: BaseCurrency }
 
 /** Stable colour per asset-class group — keyed by group name so a band keeps
  *  its colour when ordering changes. */
@@ -58,43 +58,6 @@ export function NetWorthHistoryArea({ series, baseCurrency }: Props) {
         `spanning ${groups.join(', ')}. Latest total ` +
         `${latestTotal === undefined ? 'unavailable' : formatMoney(latestTotal, baseCurrency)}.`
 
-  function Tip({ active, payload, label }: TipProps) {
-    if (!active || !payload || payload.length === 0) return null
-    const total = payload.reduce((s, p) => s + (typeof p.value === 'number' ? p.value : 0), 0)
-    return (
-      <div className="border border-bone-100/15 bg-ink-800 px-3 py-2 shadow-lg">
-        <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-bone-400">
-          {label ? formatDateKey(label) : ''}
-        </p>
-        <dl className="mt-1.5 space-y-0.5 font-mono text-[11px]">
-          {/* Largest band first reads top-down like the stack. */}
-          {[...payload]
-            .filter((p) => typeof p.value === 'number' && p.value > 0)
-            .sort((a, b) => (b.value ?? 0) - (a.value ?? 0))
-            .map((p) => (
-              <div key={String(p.dataKey)} className="flex items-center justify-between gap-6">
-                <dt className="flex items-center gap-1.5 text-bone-400">
-                  <span
-                    aria-hidden="true"
-                    className="inline-block h-2 w-2"
-                    style={{ backgroundColor: p.color }}
-                  />
-                  {String(p.dataKey)}
-                </dt>
-                <dd className="tabular-nums text-bone-200">
-                  {formatMoney(p.value ?? 0, baseCurrency)}
-                </dd>
-              </div>
-            ))}
-          <div className="mt-1 flex items-center justify-between gap-6 border-t border-bone-100/10 pt-1">
-            <dt className="text-bone-300">Total</dt>
-            <dd className="tabular-nums text-bone-200">{formatMoney(total, baseCurrency)}</dd>
-          </div>
-        </dl>
-      </div>
-    )
-  }
-
   return (
     <ChartCard
       title="Net worth by asset class"
@@ -129,7 +92,7 @@ export function NetWorthHistoryArea({ series, baseCurrency }: Props) {
                 axisLine={false}
                 width={56}
               />
-              <Tooltip content={<Tip />} cursor={{ stroke: chartColor.grid }} />
+              <Tooltip content={<Tip baseCurrency={baseCurrency} />} cursor={{ stroke: chartColor.grid }} />
               {groups.map((group) => (
                 <Area
                   key={group}
@@ -157,5 +120,42 @@ export function NetWorthHistoryArea({ series, baseCurrency }: Props) {
         </div>
       )}
     </ChartCard>
+  )
+}
+
+function Tip({ active, payload, label, baseCurrency }: TipProps) {
+  if (!active || !payload || payload.length === 0) return null
+  const total = payload.reduce((s, p) => s + (typeof p.value === 'number' ? p.value : 0), 0)
+  return (
+    <div className="border border-bone-100/15 bg-ink-800 px-3 py-2 shadow-lg">
+      <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-bone-400">
+        {label ? formatDateKey(label) : ''}
+      </p>
+      <dl className="mt-1.5 space-y-0.5 font-mono text-[11px]">
+        {/* Largest band first reads top-down like the stack. */}
+        {[...payload]
+          .filter((p) => typeof p.value === 'number' && p.value > 0)
+          .sort((a, b) => (b.value ?? 0) - (a.value ?? 0))
+          .map((p) => (
+            <div key={String(p.dataKey)} className="flex items-center justify-between gap-6">
+              <dt className="flex items-center gap-1.5 text-bone-400">
+                <span
+                  aria-hidden="true"
+                  className="inline-block h-2 w-2"
+                  style={{ backgroundColor: p.color }}
+                />
+                {String(p.dataKey)}
+              </dt>
+              <dd className="tabular-nums text-bone-200">
+                {formatMoney(p.value ?? 0, baseCurrency)}
+              </dd>
+            </div>
+          ))}
+        <div className="mt-1 flex items-center justify-between gap-6 border-t border-bone-100/10 pt-1">
+          <dt className="text-bone-300">Total</dt>
+          <dd className="tabular-nums text-bone-200">{formatMoney(total, baseCurrency)}</dd>
+        </div>
+      </dl>
+    </div>
   )
 }

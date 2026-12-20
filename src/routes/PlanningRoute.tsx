@@ -269,7 +269,7 @@ function BulkInvestCard({
   base: Settings['baseCurrency']
 }) {
   const [lump, setLump] = useState('')
-  const targets = settings.allocationTargets ?? []
+  const targets = useMemo(() => settings.allocationTargets ?? [], [settings.allocationTargets])
   const lumpNum = Number(lump)
   const rows = useMemo(
     () => (Number.isFinite(lumpNum) ? bulkAllocation(lumpNum, targets) : []),

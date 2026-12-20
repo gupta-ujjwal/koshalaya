@@ -84,11 +84,11 @@ export function BudgetRoute() {
 
   // If the focused month vanished (deleted, and revalidation dropped it), fall
   // back to the newest remaining month in read mode rather than the add form.
-  useEffect(() => {
-    if (!editing && focused !== null && focusedIndex < 0) {
-      setFocused(months[0]?.month ?? null)
-    }
-  }, [editing, focused, focusedIndex, months])
+  // Adjusted during render (not in an effect) so the stale month never paints;
+  // converges because the fallback is either present in `months` or null.
+  if (!editing && focused !== null && focusedIndex < 0) {
+    setFocused(months[0]?.month ?? null)
+  }
 
   const focusMonth = (m: string) => {
     setFocused(m)

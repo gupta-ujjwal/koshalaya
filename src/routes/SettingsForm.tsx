@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useFetcher, useLoaderData } from 'react-router-dom'
 import type { BaseCurrency } from '../storage/holdings'
 import type { NumberLocale, Settings } from '../storage/settings'
@@ -17,11 +17,17 @@ export function SettingsForm() {
   const [numberLocale, setNumberLocale] = useState<NumberLocale>(settings.numberLocale)
   const [manualRate, setManualRate] = useState('')
 
-  useEffect(() => {
+  // Re-seed the draft fields when the saved settings change underneath (after
+  // a save or revalidation). Done during render, per React's "adjusting state
+  // when a prop changes" pattern, so a stale draft never paints.
+  const saved = `${settings.name}\u0000${settings.baseCurrency}\u0000${settings.numberLocale}`
+  const [seededFrom, setSeededFrom] = useState(saved)
+  if (saved !== seededFrom) {
+    setSeededFrom(saved)
     setName(settings.name)
     setBaseCurrency(settings.baseCurrency)
     setNumberLocale(settings.numberLocale)
-  }, [settings.name, settings.baseCurrency, settings.numberLocale])
+  }
 
   const pendingBaseChange = baseCurrency !== settings.baseCurrency
   const pendingProfileChange =

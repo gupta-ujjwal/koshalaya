@@ -20,25 +20,25 @@ type Props = {
  *  final value immediately under `prefers-reduced-motion`. */
 export function AnimatedNumber({ value, format, className, durationS = 1.1 }: Props) {
   const reducedMotion = usePrefersReducedMotion()
-  const [display, setDisplay] = useState(reducedMotion ? value : 0)
-  const mounted = useRef(false)
+  const [display, setDisplay] = useState(0)
+  // Last rendered frame, so a value change animates on from where the number
+  // currently stands rather than restarting from 0. Starts at 0: count-up on mount.
+  const shown = useRef(0)
 
   useEffect(() => {
-    if (reducedMotion) {
-      setDisplay(value)
-      return
-    }
-    const from = mounted.current ? display : 0
-    mounted.current = true
-    const controls = animate(from, value, {
+    if (reducedMotion) return
+    const controls = animate(shown.current, value, {
       duration: durationS,
       ease: [0.2, 0.7, 0.2, 1],
-      onUpdate: setDisplay,
+      onUpdate: (n) => {
+        shown.current = n
+        setDisplay(n)
+      },
     })
     return () => controls.stop()
   }, [value, reducedMotion, durationS])
 
-  return <span className={className}>{format(display)}</span>
+  return <span className={className}>{format(reducedMotion ? value : display)}</span>
 }
 
 /** Hero-figure money: the currency symbol reads smaller/lighter ahead of the

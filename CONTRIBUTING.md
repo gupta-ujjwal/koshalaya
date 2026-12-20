@@ -25,13 +25,21 @@ features, docs, design tweaks — are welcome.
 
 ## Before opening a PR
 
-Run the checks CI expects:
+CI (`.github/workflows/ci.yml`) runs these on every PR, and deploys only a build that passed them. To run them locally:
 
 ```bash
-npm run typecheck   # tsc -b --noEmit
-npm run test:run    # vitest run
-npm run build        # tsc -b && vite build
+npm run lint           # ESLint: typescript-eslint, react-hooks, jsx-a11y
+npm run typecheck      # tsc -b --noEmit
+npm run test:run       # Vitest unit tests
+npm run build          # validates bundled data, then tsc -b && vite build
+npm run check:egress   # every URL host in dist/ must be on the privacy allowlist
+npm run check:bundle   # first-load JS within budget; exceljs stays lazy
+npm run e2e            # Playwright smoke tests against the build (first run: npx playwright install chromium)
 ```
+
+CI also runs `npm audit --omit=dev --audit-level=high` and, on PRs, GitHub's dependency review.
+
+If `check:egress` fails, a new host has entered the bundle. Review it against the privacy constraint in `CLAUDE.md` before adding it to the allowlist in `scripts/check-egress.mjs`.
 
 ## Making changes
 
