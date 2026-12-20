@@ -1,35 +1,9 @@
 import { expect, test, type Page } from '@playwright/test'
 import ExcelJS from 'exceljs'
+import { assertClean, guard } from './support/guard'
 
-// Golden-path smoke tests over the built app. Every request that is not to the
-// local preview server is intercepted: Frankfurter (the one allowed runtime
-// host, R10) gets a stubbed rate, and anything else fails the test, a runtime
-// counterpart to scripts/check-egress.mjs.
-
-const FX_HOST = 'api.frankfurter.dev'
-
-type Guard = { blocked: string[]; errors: string[] }
-
-async function guard(page: Page): Promise<Guard> {
-  const g: Guard = { blocked: [], errors: [] }
-  await page.route(
-    (url) => url.hostname !== 'localhost',
-    async (route) => {
-      const url = new URL(route.request().url())
-      if (url.hostname === FX_HOST) {
-        await route.fulfill({ json: { amount: 1, base: 'USD', date: '2026-12-18', rates: { INR: 85 } } })
-        return
-      }
-      g.blocked.push(url.href)
-      await route.abort()
-    },
-  )
-  page.on('pageerror', (err) => g.errors.push(err.message))
-  page.on('console', (msg) => {
-    if (msg.type() === 'error') g.errors.push(msg.text())
-  })
-  return g
-}
+// Golden-path smoke tests over the built app (network and console guarded,
+// see support/guard.ts).
 
 /** A Vested export in the current layout (issue #82): metadata sheets first. */
 async function vestedExport(currency: string): Promise<Buffer> {
@@ -70,8 +44,7 @@ test('first run: import a Vested export and land on the dashboard', async ({ pag
   // The Net worth section renders only once holdings exist (not on the empty state).
   await expect(page.getByRole('region', { name: 'Net worth' })).toBeVisible()
 
-  expect(g.blocked, 'requests to hosts outside the allowlist').toEqual([])
-  expect(g.errors, 'console errors / uncaught exceptions').toEqual([])
+  assertClean(g)
 })
 
 test('a Vested export priced in INR is rejected with an explanation', async ({ page }) => {
@@ -81,6 +54,5 @@ test('a Vested export priced in INR is rejected with an explanation', async ({ p
   await expect(page.getByText('Parse failed')).toBeVisible()
   await expect(page.getByText(/lists prices in INR/)).toBeVisible()
 
-  expect(g.blocked).toEqual([])
-  expect(g.errors).toEqual([])
+  assertClean(g)
 })

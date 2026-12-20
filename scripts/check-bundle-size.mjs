@@ -3,12 +3,25 @@
 // manifest (the entry chunk plus its static imports, the same closure Vite
 // modulepreloads). Lazy chunks are excluded; they are paid for on demand.
 // Also enforces that heavy, import-wizard-only libraries stay lazy.
+//
+// Flags (used by CI's bundle report):
+//   --dist <dir>   build to measure (default: dist)
+//   --json <file>  also write the measurement as JSON
+//   --no-fail      report only; exit 0 even when over budget
 
-import { readFile } from 'node:fs/promises'
+import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { parseArgs } from 'node:util'
 import { gzipSync } from 'node:zlib'
 
-const DIST = 'dist'
+const { values: args } = parseArgs({
+  options: {
+    dist: { type: 'string', default: 'dist' },
+    json: { type: 'string' },
+    'no-fail': { type: 'boolean', default: false },
+  },
+})
+const DIST = args.dist
 /** Gzipped JS on first load. Raise deliberately, in the PR that needs it. */
 const INITIAL_JS_GZIP_BUDGET_KB = 215
 /** Must never be in the first-load closure (see src/parsers/vested.ts). */
@@ -43,9 +56,17 @@ if (totalKb > INITIAL_JS_GZIP_BUDGET_KB) {
   failures.push(`first-load JS is ${totalKb.toFixed(1)} KB gzip, over the ${INITIAL_JS_GZIP_BUDGET_KB} KB budget`)
 }
 
+if (args.json) {
+  const chunks = rows.map(({ file, gz }) => ({ file, gzipKb: +(gz / 1024).toFixed(2) }))
+  await writeFile(
+    args.json,
+    JSON.stringify({ initialGzipKb: +totalKb.toFixed(2), budgetKb: INITIAL_JS_GZIP_BUDGET_KB, chunks, failures }, null, 2),
+  )
+}
+
 for (const { file, gz } of rows) console.log(`  ${(gz / 1024).toFixed(1).padStart(7)} KB  ${file}`)
 console.log(`bundle: first-load JS ${totalKb.toFixed(1)} / ${INITIAL_JS_GZIP_BUDGET_KB} KB gzip`)
 if (failures.length) {
   for (const f of failures) console.error(`bundle: ${f}`)
-  process.exit(1)
+  if (!args['no-fail']) process.exit(1)
 }
