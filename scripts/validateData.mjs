@@ -23,12 +23,12 @@ async function loadJson(relPath) {
   try {
     txt = await readFile(join(ROOT, relPath), 'utf8')
   } catch (err) {
-    throw new Error(`${relPath}: cannot read (${err.message})`)
+    throw new Error(`${relPath}: cannot read (${err.message})`, { cause: err })
   }
   try {
     return JSON.parse(txt)
   } catch (err) {
-    throw new Error(`${relPath}: invalid JSON (${err.message})`)
+    throw new Error(`${relPath}: invalid JSON (${err.message})`, { cause: err })
   }
 }
 

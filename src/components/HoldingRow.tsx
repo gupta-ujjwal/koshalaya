@@ -403,7 +403,7 @@ function NumberOrTextField({
         defaultValue={defaultValue}
         // Only set on the inline editor's first field, which opens on an
         // explicit Edit click, so moving focus there is the expected result.
-        // eslint-disable-next-line jsx-a11y/no-autofocus
+        // eslint-disable-next-line jsx-a11y-x/no-autofocus
         autoFocus={autoFocus}
         aria-invalid={Boolean(error)}
         className={`w-full rounded border bg-ink-950 px-2 py-1 font-mono text-sm tabular-nums text-bone-100 focus:outline-none ${

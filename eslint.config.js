@@ -1,5 +1,5 @@
 import js from '@eslint/js'
-import jsxA11y from 'eslint-plugin-jsx-a11y'
+import jsxA11y from 'eslint-plugin-jsx-a11y-x'
 import reactHooks from 'eslint-plugin-react-hooks'
 import globals from 'globals'
 import tseslint from 'typescript-eslint'
@@ -12,11 +12,11 @@ export default tseslint.config(
       js.configs.recommended,
       ...tseslint.configs.recommended,
       reactHooks.configs.flat['recommended-latest'],
-      jsxA11y.flatConfigs.recommended,
+      jsxA11y.configs.recommended,
     ],
     languageOptions: { ecmaVersion: 2022, globals: globals.browser },
     rules: {
-      'jsx-a11y/no-autofocus': ['error', { ignoreNonDOM: true }],
+      'jsx-a11y-x/no-autofocus': ['error', { ignoreNonDOM: true }],
     },
   },
   {
