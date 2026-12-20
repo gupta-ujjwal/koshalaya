@@ -34,10 +34,10 @@ npm run test:run       # Vitest unit tests
 npm run build          # validates bundled data, then tsc -b && vite build
 npm run check:egress   # every URL host in dist/ must be on the privacy allowlist
 npm run check:bundle   # first-load JS within budget; exceljs stays lazy
-npm run e2e            # Playwright smoke tests against the build (first run: npx playwright install chromium)
+npm run e2e            # Playwright against the build: import smoke, seeded screens, animations (first run: npx playwright install chromium)
 ```
 
-CI also runs `npm audit --omit=dev --audit-level=high` and, on PRs, GitHub's dependency review.
+CI also runs `npm audit --omit=dev --audit-level=high` and, on PRs, GitHub's dependency review and a bundle-size report comparing first-load JS against the base branch.
 
 If `check:egress` fails, a new host has entered the bundle. Review it against the privacy constraint in `CLAUDE.md` before adding it to the allowlist in `scripts/check-egress.mjs`.
 
