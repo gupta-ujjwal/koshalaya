@@ -39,6 +39,8 @@ npm run e2e            # Playwright against the build: import smoke, seeded scre
 
 CI also runs `npm audit --omit=dev --audit-level=high` and, on PRs, GitHub's dependency review and a bundle-size report comparing first-load JS against the base branch.
 
+**TypeScript 6 and 7 side by side.** `tsc` is TypeScript 7 (the native compiler, installed as `@typescript/native`). The `typescript` package name is aliased to Microsoft's TypeScript 6 compatibility package, because `typescript-eslint` still needs the TS 6 JavaScript API ([setup](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/#running-side-by-side-with-typescript-6.0); TS 7 support is tracked in [typescript-eslint#10940](https://github.com/typescript-eslint/typescript-eslint/issues/10940)). Once that lands, drop the alias. `npx tsc6` runs the TS 6 compiler if you need to compare.
+
 If `check:egress` fails, a new host has entered the bundle. Review it against the privacy constraint in `CLAUDE.md` before adding it to the allowlist in `scripts/check-egress.mjs`.
 
 ## Making changes
