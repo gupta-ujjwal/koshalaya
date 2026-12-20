@@ -46,7 +46,7 @@ export async function parseGroww(file: ArrayBuffer): Promise<ParseResult> {
     if (!colIndexByName.has(required)) {
       throw new ParseError('groww', {
         kind: 'missing-column',
-        expected: required,
+        expected: [required],
         found: [...colIndexByName.keys()],
         firstRowsPreview: previewFirstRows(ws),
       })
