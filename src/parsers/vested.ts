@@ -10,7 +10,41 @@ import {
 } from './xlsx-utils'
 
 const HEADER_SIGNATURE = ['Name', 'Ticker'] as const
-const REQUIRED_COLUMNS = ['Name', 'Ticker', 'Total Shares Held', 'Average Cost (USD)'] as const
+
+/**
+ * Accepted header strings per logical column, matched exactly. Vested dropped
+ * the `(USD)` suffix and added a `Currency` column in late 2026 (issue #82);
+ * both layouts stay supported so a user's older exports still import. Matching
+ * is deliberately exact rather than fuzzy: a future `Average Cost (INR)` must
+ * fail loudly, not import as a USD cost.
+ */
+const COLUMNS = {
+  name: ['Name'],
+  ticker: ['Ticker'],
+  quantity: ['Total Shares Held'],
+  avgCost: ['Average Cost', 'Average Cost (USD)'],
+  currentPrice: ['Current Price', 'Current Price (USD)'],
+  currency: ['Currency'],
+} as const satisfies Record<string, readonly string[]>
+
+const REQUIRED = ['name', 'ticker', 'quantity', 'avgCost'] as const
+
+/** Vested only lists US securities; a holding in any other currency would be
+ *  misfiled as a different market (currency is the market key). */
+const SUPPORTED_CURRENCY = 'USD'
+const LEGACY_USD_SUFFIX = ' (USD)'
+
+/** First alias present in the header, with its column index. */
+function resolveColumn(
+  colIndexByName: Map<string, number>,
+  aliases: readonly string[],
+): { header: string; index: number } | undefined {
+  for (const header of aliases) {
+    const index = colIndexByName.get(header)
+    if (index !== undefined) return { header, index }
+  }
+  return undefined
+}
 
 export async function parseVested(file: ArrayBuffer): Promise<ParseResult> {
   // Dynamic import: exceljs is a heavy dependency needed only inside the
@@ -41,37 +75,43 @@ export async function parseVested(file: ArrayBuffer): Promise<ParseResult> {
   }
 
   const { ws, headerRowIndex } = found
-  const headerRow = ws.getRow(headerRowIndex)
-  const colIndexByName = mapHeaderColumns(headerRow)
-  for (const required of REQUIRED_COLUMNS) {
-    if (!colIndexByName.has(required)) {
-      throw new ParseError('vested', {
-        kind: 'missing-column',
-        expected: required,
-        found: [...colIndexByName.keys()],
-        firstRowsPreview: previewAllSheets(wb),
-      })
-    }
-  }
+  const colIndexByName = mapHeaderColumns(ws.getRow(headerRowIndex))
+  const missingColumn = (aliases: readonly string[]) =>
+    new ParseError('vested', {
+      kind: 'missing-column',
+      expected: [...aliases],
+      found: [...colIndexByName.keys()],
+      firstRowsPreview: previewAllSheets(wb),
+    })
 
-  const nameCol = colIndexByName.get('Name')!
-  const tickerCol = colIndexByName.get('Ticker')!
-  const qtyCol = colIndexByName.get('Total Shares Held')!
-  const avgCostCol = colIndexByName.get('Average Cost (USD)')!
-  // Optional: current per-unit price. Not in REQUIRED_COLUMNS — a Vested export
-  // without it still imports, the holding just lands with no `currentPrice`.
-  const currentPriceCol = colIndexByName.get('Current Price (USD)')
+  for (const key of REQUIRED) {
+    if (!resolveColumn(colIndexByName, COLUMNS[key])) throw missingColumn(COLUMNS[key])
+  }
+  const nameCol = resolveColumn(colIndexByName, COLUMNS.name)!.index
+  const tickerCol = resolveColumn(colIndexByName, COLUMNS.ticker)!.index
+  const qtyCol = resolveColumn(colIndexByName, COLUMNS.quantity)!.index
+  const avgCost = resolveColumn(colIndexByName, COLUMNS.avgCost)!
+  // Optional: current per-unit price. A Vested export without it still
+  // imports, the holding just lands with no `currentPrice`.
+  const currentPriceCol = resolveColumn(colIndexByName, COLUMNS.currentPrice)?.index
+  // Currency comes from the data, never assumed: the per-row `Currency` column
+  // in the current layout, the `(USD)` header suffix in the legacy one.
+  const currencyCol = resolveColumn(colIndexByName, COLUMNS.currency)?.index
+  if (currencyCol === undefined && !avgCost.header.endsWith(LEGACY_USD_SUFFIX)) {
+    throw missingColumn(COLUMNS.currency)
+  }
 
   const rows: CanonicalHolding[] = []
   let skipped = 0
   const importedAt = Date.now()
+  const unsupported = new Set<string>()
 
   for (let i = headerRowIndex + 1; i <= ws.rowCount; i++) {
     const row = ws.getRow(i)
     const name = cellString(row.getCell(nameCol))
     const ticker = cellString(row.getCell(tickerCol))
     const quantity = cellNumberOrUndefined(row.getCell(qtyCol))
-    const avgBuyPrice = cellNumberOrUndefined(row.getCell(avgCostCol))
+    const avgBuyPrice = cellNumberOrUndefined(row.getCell(avgCost.index))
     const currentPrice =
       currentPriceCol === undefined
         ? undefined
@@ -94,6 +134,15 @@ export async function parseVested(file: ArrayBuffer): Promise<ParseResult> {
       skipped++
       continue
     }
+    if (currencyCol !== undefined) {
+      const currency = cellString(row.getCell(currencyCol)).trim().toUpperCase()
+      // An empty cell is absence, not USD (dsl.md R1) — skip the row.
+      if (!currency) {
+        skipped++
+        continue
+      }
+      if (currency !== SUPPORTED_CURRENCY) unsupported.add(currency)
+    }
 
     rows.push({
       name,
@@ -105,6 +154,16 @@ export async function parseVested(file: ArrayBuffer): Promise<ParseResult> {
       assetClass: assetClassFromVested(name),
       importedAt,
       ...(currentPrice !== undefined && { currentPrice }),
+    })
+  }
+
+  // Reject the whole file rather than skip rows: the currency is a per-export
+  // display setting, so skipping would yield an unexplained empty import.
+  if (unsupported.size > 0) {
+    throw new ParseError('vested', {
+      kind: 'unsupported-currency',
+      found: [...unsupported],
+      supported: [SUPPORTED_CURRENCY],
     })
   }
 

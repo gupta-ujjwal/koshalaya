@@ -12,7 +12,14 @@ export type ParseErrorReason =
       foundFirstCells: string[]
       firstRowsPreview?: string
     }
-  | { kind: 'missing-column'; expected: string; found: string[]; firstRowsPreview?: string }
+  | {
+      kind: 'missing-column'
+      /** Accepted header names; any one of them satisfies the column. */
+      expected: string[]
+      found: string[]
+      firstRowsPreview?: string
+    }
+  | { kind: 'unsupported-currency'; found: string[]; supported: string[] }
   | { kind: 'empty-file' }
   | { kind: 'unparseable'; detail: string }
 
@@ -39,7 +46,13 @@ function formatMessage(source: Source, reason: ParseErrorReason): string {
     case 'missing-column': {
       const found = reason.found.map((s) => `"${s}"`).join(', ')
       const preview = reason.firstRowsPreview ? `\n\nFirst rows seen:\n${reason.firstRowsPreview}` : ''
-      return `${label} export schema changed: missing expected column "${reason.expected}". Found columns: [${found}].${preview}`
+      const expected = reason.expected.map((s) => `"${s}"`).join(' or ')
+      return `${label} export schema changed: missing expected column ${expected}. Found columns: [${found}].${preview}`
+    }
+    case 'unsupported-currency': {
+      const found = reason.found.join(', ')
+      const supported = reason.supported.join(', ')
+      return `This ${label} export lists prices in ${found}. Koshalaya imports ${label} holdings in ${supported} only. If ${label} lets you change the display currency, switch it to ${supported} and export again.`
     }
     case 'empty-file':
       return `${label} export appears to be empty or contains no data rows.`
