@@ -199,11 +199,6 @@
     "sector": "Consumer Discretionary",
     "market": "USD"
   },
-  "ARE": {
-    "name": "Alexandria Real Estate Equities",
-    "sector": "Real Estate",
-    "market": "USD"
-  },
   "ARES": {
     "name": "Ares Management",
     "sector": "Financials",
@@ -1534,7 +1529,7 @@
     "sector": "Chemicals",
     "market": "INR"
   },
-  "INE323A01026": {
+  "INE323A01034": {
     "name": "Bosch Ltd.",
     "sector": "Automobile and Auto Components",
     "market": "INR"
@@ -1909,6 +1904,11 @@
     "sector": "Industrials",
     "market": "USD"
   },
+  "LNG": {
+    "name": "Cheniere Energy",
+    "sector": "Energy",
+    "market": "USD"
+  },
   "LNT": {
     "name": "Alliant Energy",
     "sector": "Utilities",
@@ -2037,11 +2037,6 @@
   "MO": {
     "name": "Altria",
     "sector": "Consumer Staples",
-    "market": "USD"
-  },
-  "MOS": {
-    "name": "Mosaic Company (The)",
-    "sector": "Materials",
     "market": "USD"
   },
   "MPC": {
@@ -2456,6 +2451,11 @@
   },
   "RMD": {
     "name": "ResMed",
+    "sector": "Health Care",
+    "market": "USD"
+  },
+  "ROIV": {
+    "name": "Roivant Sciences",
     "sector": "Health Care",
     "market": "USD"
   },
